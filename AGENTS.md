@@ -226,12 +226,35 @@ Always include BOTH end-cap-left.stl and end-cap-right.stl along with end-cap.nc
 - The former 2.82 mm corner maximum arose when the removed rails had supplied missing material behind exterior corners. Shell corner material is now independent; user's 30 mm / 6 degree / 2 mm wall case builds at 4 mm chamfer. Latest UI calculated maximum 4.42 mm and structural minimum 29.01 mm at the inspected settings.
 - Verified 75 tests, build, and browser geometry/export availability. Test 4/6 screw variants, end support termination, retained middle-boss material, matching zero-overhang chamfer clearances at 0/6/10/30 degrees, connected solids and print gussets. CAD review: output/local-support-review.png. No deployment or physical print test. Existing editor hardware-margin rules remain conservative; local support geometry can be refined separately as requested.
 
-## SpaceMouse in Assembly — 2026-11-09
-- User requested the same integration as the LP616 simulator. Reuse its official 3DxWare browser-service approach, not WebHID, raw USB, or a new local bridge. The optional 3DconnexionJS module and vendor files belong in the Git-ignored public/vendor/3dconnexion/ directory. Never commit the SDK. Local builds copy these files to dist when present. The README contains required attribution. Dynamic SDK import uses Vite BASE_URL for both localhost and /casebuilder/ hosting.
+## SpaceMouse in Assembly
+
+### Set up a fresh checkout
+
+The public repo contains the working integration. A downstream agent can enable it without the LP616 simulator checkout. Use the official 3DxWare browser service. Keep the SDK optional so mouse and trackpad navigation, builds and tests work on a clean checkout.
+
+1. Check for `public/vendor/3dconnexion/3dconnexion.module.min.js` first. Reuse an existing authorized installation. If missing, locate the processed ES module in the user's licensed SDK or get the 3DxWare SDK containing 3DconnexionJS from the [3Dconnexion Software Developer Program](https://3dconnexion.com/us/software-developer-program/). Tested with 4.0.6 r22071. If access requires a user sign-in or license acceptance, ask the user to complete that step. The [3DxWare driver](https://3dconnexion.com/us/drivers/) runs on the machine connected to the device and is separate from the browser module.
+2. From the repo root, set `SDK_MODULE` to the full path of the supplied module and run the following in a clean checkout.
+
+   ```sh
+   test -s "$SDK_MODULE" &&
+     mkdir -p public/vendor/3dconnexion &&
+     cp "$SDK_MODULE" public/vendor/3dconnexion/3dconnexion.module.min.js
+   git check-ignore -v public/vendor/3dconnexion/3dconnexion.module.min.js
+   git ls-files -- public/vendor/3dconnexion/
+   ```
+
+3. Keep the SDK license and accompanying notices in that ignored directory. Confirm the ignore rule matches and the tracked file list is empty. Never commit the SDK or force-add vendor files. Preserve the README attribution and third-party notices. Vite copies ignored public files into `dist/`. Review [redistribution terms](README.md#license-and-redistribution) before publishing. For a public SDK-free build, use a clean checkout and confirm `dist/vendor/3dconnexion/` is absent.
+4. Start 3DxWare and run `pnpm dev`. In Assembly click **Connect SpaceMouse**, allow local-network access if prompted and check the tooltip. For a module load failure, check the served file is JavaScript rather than an HTML fallback. For a connection timeout after the module loads, check driver status and browser permissions.
+
+### Reuse and verify the integration
+
+- `src/spacemouse.ts` owns the SDK adapter, camera transforms and connection lifecycle. `src/preview.ts` injects the dynamic loader for the named `_3Dconnexion` export using `import.meta.env.BASE_URL` so both localhost and `/casebuilder/` work. It passes the canvas, camera, orbit target and model bounds and calls `spaceMouse.update(now)` each frame. `src/main.ts` wires the Assembly button, status, focus and page cleanup.
+- Run `pnpm exec tsx --test tests/spacemouse.test.ts` for camera and mock driver checks and `pnpm build` for the app. With hardware, verify pan, zoom, rotation, pause on Back, resume on Assembly, disconnect and return to mouse orbit. Report hardware checks separately from mock tests.
 - One Connect/Disconnect SpaceMouse button in Assembly's bottom controls, with connection/error status in the tooltip. A pending connection can be canceled. No auto-connect or saved permission settings.
 - Camera-only six-axis poses use Three's right-handed matrixWorld directly (unlike LP616's reflected renderer), millimeter-to-meter scale .001, Z-up coordinate system and current view frustum/model bounds. Validate rigid finite matrices and reject malformed poses. Preserve orbit distance and camera roll; avoid the animation-loop OrbitControls update while connected so it cannot overwrite driver orientation. Reset view restores Z-up.
 - Explicit focus gating: Assembly + visible page + focused browser window. Inspector focus does not pause navigation. Pause in other tabs and outside the window; clean up SDK on disconnect/pagehide. Driver frame requests are serialized with connection/response timeouts and generation guards for stale callbacks.
-- Verified 78 tests and build. Browser successfully connected to installed 3DxWare, showed active in Assembly, paused on Back, resumed in Assembly, and disconnected cleanly. Physical puck movement/axis feel has not been verified by the agent. Local only, no deployment.
+
+## Assembly appearance
 
 - Plastic appearance in Assembly shows thin dark seam markers at the two cap/shell contact perimeters. Markers follow the actual softened exterior profile, use depth testing, and disappear with hidden caps or exploded view. With the plate hidden, omit the bottom opening segment. Preview-only geometry; exported CAD/STL/CAM are unchanged.
 
