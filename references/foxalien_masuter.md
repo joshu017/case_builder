@@ -29,3 +29,9 @@ Upstream documents list G17/G21/G90/G94/G54 modal selection, G40, G49, G80, spin
 ## Future machine profiles
 
 Keep machine travel limits, initialization, spindle semantics, stock/work coordinate conventions and workholding strategies separate from enclosure geometry. Add clamping only with fixture keepouts, tool clearance, and a retained-part strategy.
+
+## Two-tool cap chamfer workflow
+
+Positive outside cap Chamfer settings add `gcode/end-cap-chamfer.nc`. Run it FIRST with a 90° included-angle V-bit; editable cutting diameter defaults to 6.35 mm, physical tip diameter defaults to zero. Tool center offsets outward by half the tip diameter; tip depth equals the bevel width. Ensure the bit's actual conical cutting length reaches the requested depth. Shared feeds and stepdown are provisional and apply to both programs.
+
+Keep taped stock fixed. Stop the spindle, change to the flat end mill, re-probe G54 Z on uncut stock top using the existing touch plate and its measured thickness, preserve G54 XY, then run `end-cap.nc`. Repeat both programs for the second cap. Do not establish Z on the bevel/recess or solely with G92; both files clear G92. There is no automatic tool changer, probing sequence, or clamp model. Fillets require another tool/process and do not generate this chamfer file.

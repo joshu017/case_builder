@@ -9,3 +9,7 @@ FoxAlien_Masuter_V2.0/
 coverage/
 output/
 tmp/
+
+# Optional 3DxWare SDK and accompanying vendor files are local only.
+/public/vendor/3dconnexion/
+3dconnexion.module.min.js

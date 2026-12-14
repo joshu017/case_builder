@@ -19,7 +19,7 @@ export default {
     if (url.pathname === `${PREFIX}/mcp`) {
       if(env.MCP_RATE_LIMIT && !(await env.MCP_RATE_LIMIT.limit({key:`casebuilder:${request.headers.get('CF-Connecting-IP') ?? 'local'}`})).success)
         return new Response('Too many requests', {status:429,headers:{'Retry-After':'60'}});
-      return handleMcp(request, async p => (await import('./worker-geometry')).buildWorkerAssembly(p));
+      return handleMcp(request, async p => (await import('./worker-geometry')).buildWorkerAssembly(p),async ()=>(await import('./worker-geometry')).workerKernel());
     }
     url.pathname = url.pathname.slice(PREFIX.length);
     if (url.pathname === '/') url.pathname = '/index.html';

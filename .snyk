@@ -1,0 +1,4 @@
+# No active vulnerability exceptions. See references/security-exceptions.md.
+version: v1.25.1
+ignore: {}
+patch: {}
