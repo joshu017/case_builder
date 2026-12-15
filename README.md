@@ -45,7 +45,7 @@ Review **Manufacturing**, then use **Export package** in the header. The ZIP and
 | --- | --- |
 | Project folder | `project.json` and `README.txt` with setup details |
 | `2d/` | SVG and DXF layouts for all four faces |
-| `stl/` | `extrusion.stl` (enclosure), `bottom-plate.stl`, `end-cap-left.stl` and `end-cap-right.stl` |
+| `stl/` | `enclosure.stl`, `bottom-plate.stl`, `end-cap-left.stl` and `end-cap-right.stl` |
 | `gcode/` | `end-cap.nc` and, when needed, `end-cap-chamfer.nc` |
 
 The enclosure exports top-down for a 250 × 250 × 250 mm print envelope. Bottom plate countersinks face up. Internal fences or posts can lift the plate off the bed, so review orientation and supports in your slicer. The plate has four or six screw positions. Through-cuts clear the countersink mouth, raised features clear the inner boss, and pockets clear the cone at their depth.

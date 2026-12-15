@@ -21,7 +21,8 @@ try {
  const exported:any=await client.callTool({name:'export_package',arguments:{project}});assert.ok(!exported.isError,JSON.stringify(exported));
  const file=exported.content.find((x:any)=>x.type==='resource').resource;
  const prefix=projectFileStem(project.name)+'/';const raw=unzipSync(Buffer.from(file.blob,'base64'));assert.ok(Object.keys(raw).every(path=>path.startsWith(prefix)));const zip=Object.fromEntries(Object.entries(raw).map(([path,data])=>[path.slice(prefix.length),data]));
- for(const name of ['stl/extrusion.stl','stl/bottom-plate.stl','stl/end-cap-left.stl','stl/end-cap-right.stl','gcode/end-cap.nc','gcode/end-cap-chamfer.nc','2d/front.svg','2d/front.dxf','2d/bottom.svg','2d/bottom.dxf'])assert.ok(zip[name]?.length>100,name);
+ for(const name of ['stl/enclosure.stl','stl/bottom-plate.stl','stl/end-cap-left.stl','stl/end-cap-right.stl','gcode/end-cap.nc','gcode/end-cap-chamfer.nc','2d/front.svg','2d/front.dxf','2d/bottom.svg','2d/bottom.dxf'])assert.ok(zip[name]?.length>100,name);
+ assert.match(strFromU8(zip['README.txt']),/stl\/enclosure\.stl/);
  assert.deepEqual(parseProject(strFromU8(zip['project.json'])),project);
  console.log(JSON.stringify({endpoint,tools:tools.tools.map(t=>t.name),exportMs:Math.round(performance.now()-start),zipBytes:exported.structuredContent.bytes,files:Object.keys(zip)},null,2));
 } finally {await client.close();}

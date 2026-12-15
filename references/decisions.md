@@ -38,7 +38,7 @@ Manufacturer references confirm head sizes vary: https://www.accu.co.uk/phillips
 
 ## Both cap manufacturing formats — 2026-11-07
 
-User selected always including printable end caps alongside the existing CNC program, with no mode selector. ZIP now contains end-cap-left.stl and end-cap-right.stl in addition to extrusion.stl, bottom-plate.stl and end-cap.nc. Caps use existing assembly geometry and thickness/overhang/hole settings, rotated flat with the inner face on the bed and head recesses upward. The existing wood thickness setting also controls printed cap thickness. End-cap printer bounds are checked separately. Export regression tests reconstruct both STL meshes and verify volume, thickness, minimum Z, and upward-open recesses at three thicknesses.
+User selected always including printable end caps alongside the existing CNC program, with no mode selector. ZIP now contains end-cap-left.stl and end-cap-right.stl in addition to enclosure.stl, bottom-plate.stl and end-cap.nc. Caps use existing assembly geometry and thickness/overhang/hole settings, rotated flat with the inner face on the bed and head recesses upward. The existing wood thickness setting also controls printed cap thickness. End-cap printer bounds are checked separately. Export regression tests reconstruct both STL meshes and verify volume, thickness, minimum Z, and upward-open recesses at three thicknesses.
 
 ## MCP on the existing Worker
 

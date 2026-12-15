@@ -27,11 +27,11 @@ Dimensions must come from actual component drawings; the tool does not infer ele
 
 ## Returning to the browser
 
-Save the returned `project` object as `project.json`, or extract it from the ZIP. Open https://joshjacobson.net/casebuilder/ and choose **Open project**. The project includes custom components and both layouts. The MCP endpoint cannot see browser local storage or update an already-open editor.
+Save the returned `project` object as `project.json`, or extract it from the ZIP. Open https://joshjacobson.net/casebuilder/ and choose **Open project**. The project includes custom components and all four layouts. The MCP endpoint cannot see browser local storage or update an already-open editor.
 
 For ZIP results, locate the content item with `type: "resource"` and `resource.mimeType: "application/zip"`; base64-decode `resource.blob` into `<sanitized-project-name>.zip`. These resource URIs label embedded response contents; they are not hosted download links or persistent resources. SVG previews similarly contain `resource.text`. Client support for displaying or saving embedded resources varies.
 
-ZIP contents: `project.json`, `extrusion.stl`, `bottom-plate.stl`, `end-cap-left.stl`, `end-cap-right.stl`, `end-cap.nc`, control/back SVG and DXF layouts, and README. No machine is operated by MCP. Review G-code and air-cut before machining; current workholding is double-sided tape.
+The ZIP contains `project.json` and `README.txt` in the project folder, SVG and DXF layouts for all four faces in `2d/`, and `enclosure.stl`, `bottom-plate.stl`, `end-cap-left.stl` and `end-cap-right.stl` in `stl/`. The `gcode/` folder contains `end-cap.nc` and, when applicable, `end-cap-chamfer.nc`. No machine is operated by MCP. Review G-code and air-cut before machining; current workholding is double-sided tape.
 
 ## Limits and deployment
 
