@@ -1,5 +1,5 @@
 import {edgeRelief} from './model';
-import {guideShapes} from './layout';
+import {guideShapes,shapeBounds} from './layout';
 import {outlinePoints,postCenters,postOutline,fenceEnabled,guideReach} from './component-outline';
 import {rectangleOutline} from './layout';
 import type { ManifoldToplevel, Manifold, CrossSection, Vec2 } from 'manifold-3d';
@@ -211,9 +211,16 @@ export function buildAssembly(wasm:ManifoldToplevel,p:Project):Assembly {
    }
   }
   const groupDepth=new Map(p.layouts[face].filter(q=>q.groupGuide).map(q=>[q.group,q.groupGuide!.guide.distanceFromFace]));
+  const features=guides.filter(q=>q.kind==='internal').map(q=>({box:guideBounds(q),depth:guideReach(q,wall)}));
   // Open the aperture through added outline material as well as the original wall.
   for(const q of p.layouts[face]){
-   const reach=Math.max(wall,q.guide?.distanceFromFace??wall,groupDepth.get(q.group)??0);
+   if(q.kind==='internal')continue;
+   let reach=Math.max(wall,q.guide?.distanceFromFace??wall,groupDepth.get(q.group)??0);
+   // An independent raised pad can sit directly beneath a through-hole.
+   if(features.length){
+    const b=shapeBounds(q);
+    for(const {box,depth} of features)if(b.x<box.x+box.w&&b.x+b.w>box.x&&b.y<box.y+box.h&&b.y+b.h>box.y)reach=Math.max(reach,depth);
+   }
    const treatment=q.edgeTreatment;
    // A second nominal bore would intersect the relief's higher-resolution
    // contour along nearly coincident edges that collapse at STL precision.

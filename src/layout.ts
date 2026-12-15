@@ -1,12 +1,13 @@
 import {MIN_ENCLOSURE_WIDTH,bottomInsets,newProject,type Shape,type Face} from './model';
+import {insertionFootprints} from './component-outline';
 export const shapeHeight=(q:Shape)=>q.kind==='circle'?q.w:q.h;
 export function rotatePoint(q:Shape,p:[number,number]):[number,number]{const a=(q.rotation??0)*Math.PI/180,cx=q.x+q.w/2,cy=q.y+shapeHeight(q)/2,x=p[0]-cx,y=p[1]-cy;return [cx+x*Math.cos(a)-y*Math.sin(a),cy+x*Math.sin(a)+y*Math.cos(a)];}
-export function shapeBounds(q:Shape){const pts=q.kind==='circle'?[[q.x,q.y],[q.x+q.w,q.y+q.w]]:rectangleOutline(q),x=Math.min(...pts.map(p=>p[0])),y=Math.min(...pts.map(p=>p[1]));return {x,y,w:Math.max(...pts.map(p=>p[0]))-x,h:Math.max(...pts.map(p=>p[1]))-y};}
+export function shapeBounds(q:Shape){const pts=q.kind==='internal'?insertionFootprints(q).flat():q.kind==='circle'?[[q.x,q.y],[q.x+q.w,q.y+q.w]]:rectangleOutline(q),x=Math.min(...pts.map(p=>p[0])),y=Math.min(...pts.map(p=>p[1]));return {x,y,w:Math.max(...pts.map(p=>p[0]))-x,h:Math.max(...pts.map(p=>p[1]))-y};}
 export function bounds(items:Shape[]){const boxes=items.map(shapeBounds),x=Math.min(...boxes.map(q=>q.x)),y=Math.min(...boxes.map(q=>q.y));return {x,y,w:Math.max(...boxes.map(q=>q.x+q.w))-x,h:Math.max(...boxes.map(q=>q.y+q.h))-y};}
-/** Positioning uses only nominal visible cutouts, never mounting outlines,
+/** Positioning uses standalone profiles and nominal cutouts, excluding attached outlines,
  * fences, posts or the enlarged mouth of an edge treatment. */
 export function cutoutCenter(items:Shape[]){
- if(items.length===1){const q=items[0];return {x:q.x+q.w/2,y:q.y+shapeHeight(q)/2};}
+ if(items.length===1&&items[0].kind!=='internal'){const q=items[0];return {x:q.x+q.w/2,y:q.y+shapeHeight(q)/2};}
  const b=bounds(items);return {x:b.x+b.w/2,y:b.y+b.h/2};
 }
 /** Rotate the selection as one rigid assembly; positive angles turn counterclockwise. */
@@ -152,6 +153,7 @@ export function exclusionOutline(rects:{x:number;y:number;w:number;h:number}[]):
 /** Set each cutout's local dimension, retaining its center and mounting geometry. */
 export function setSelectionDimension(items:Shape[],key:'w'|'h',value:number){
  if(!Number.isFinite(value)||value<0.5||value>500)throw Error('Cutout dimensions must be between 0.5 and 500 mm.');
+ if(items.some(q=>q.kind==='internal'))throw Error('Edit internal dimensions in the feature outline.');
  if(items.some(q=>q.kind!==items[0].kind)||key==='h'&&items.some(q=>q.kind==='circle'))throw Error('Select only rectangles or only circles to edit shared dimensions.');
  const updates=items.map(q=>{const w=key==='w'?value:q.w,h=q.kind==='circle'?w:key==='h'?value:q.h;
  if(q.kind==='rect'&&q.corner&&q.corner!=='sharp'&&(q.radius??0)>Math.min(w,h)/2)throw Error(`Keep dimensions at least ${2*(q.radius??0)} mm for “${q.name}” or reduce its corner size first.`);

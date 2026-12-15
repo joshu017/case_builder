@@ -179,3 +179,14 @@ test('position moves a whole Back group from its visible left and bottom edges',
  const raised=await call('edit_selection',{...args,project,y:20});
  assert.deepEqual(raised.structuredContent.project.layouts.back,p.layouts.back.map(q=>({...q,x:q.x+102.5,y:q.y+3})));
 });
+
+test('MCP accepts standalone internal features and exports no through-cut',async()=>{
+ const project=newProject();
+ const feature={id:'pad',name:'Pad',kind:'internal',x:30,y:40,w:10,h:10,guide:{innerWidth:10,innerHeight:10,wall:1,height:2,offsetX:0,offsetY:0,fence:false,distanceFromFace:5}};
+ const result=await call('replace_layout',{project,face:'control',shapes:[feature]});
+ assert.deepEqual(result.structuredContent.project.layouts.control,[feature]);
+ const exported=await call('export_package',{project:result.structuredContent.project});
+ const files=unzipSync(Buffer.from(exported.content.find((x:any)=>x.type==='resource').resource.blob,'base64'));
+ const path=Object.keys(files).find(k=>k.endsWith('/2d/control-surface.svg'))!;
+ assert.doesNotMatch(strFromU8(files[path]),/<polygon|<circle/);
+});

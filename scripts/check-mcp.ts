@@ -12,6 +12,7 @@ try {
  const created:any=await client.callTool({name:'create_project',arguments:{name:'MCP release check'}});assert.ok(!created.isError,JSON.stringify(created));
  let project=created.structuredContent.project;
  project.layouts.control=[{id:'test',name:'Knob',kind:'circle',x:40,y:30,w:7,h:7}];
+ project.layouts.control.push({id:'pad',name:'Internal feature',kind:'internal',x:80,y:45,w:10,h:10,guide:{innerWidth:10,innerHeight:10,wall:1,height:2,offsetX:0,offsetY:0,fence:false,distanceFromFace:5,outline:{kind:'rect'}}});
  project.layouts.back=[{id:'usb',name:'USB',kind:'rect',x:40,y:20,w:10,h:7}];
  project.layouts.front=[{id:'front',name:'Front port',kind:'rect',x:70,y:12,w:8,h:4}];
  project.layouts.bottom=[{id:'bottom',name:'Bottom port',kind:'circle',x:70,y:30,w:8,h:8}];

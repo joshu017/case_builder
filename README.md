@@ -29,6 +29,8 @@ Rectangles support sharp, chamfered or rounded corners. Opening edges can have a
 
 Individual cutouts and groups can carry an internal outline, optional fence or screw posts. **Distance from face** measures inward from the outside surface. On a 3 mm wall, 1.6 mm creates a 1.4 mm recess and 4 mm adds a 1 mm platform. Fence walls may overlap, but component insertion outlines must stay clear of each other.
 
+Use **Internal feature** (the block icon beside Circle) to add a pad, pocket or screw post without a through-hole. It starts as a 10 × 10 mm rectangle raised 2 mm above the inside surface. Edit the outline and **Distance from face** in the selection panel. Enable **Internal fence** to add a rim. The dashed blue profile appears in the editor and as a dashed reference on paper. The feature is modeled in the corresponding STL and omitted from SVG and DXF cutting contours.
+
 ### Test fit on paper
 
 **Bottom** opens in the exterior underside view. Choose **Mirror** to lay out the plate from inside the enclosure. X starts at the visible left edge and increases to the right. Y stays unchanged. The browser remembers the view. Only the editor, PDF and direct print follow the mirror setting. Assembly, saved geometry, SVG/DXF and manufacturing files keep their original orientation.

@@ -56,6 +56,7 @@ function drawing(p:Project,f:Face,kernel:ManifoldToplevel,mirrorBottom:boolean,s
   paths+=svg?'</g>':'Q\n';
  }
  for(const q of p.layouts[f]){
+  if(q.kind==='internal')continue;
   paths+=q.kind==='circle'?ring(X(q.x+q.w/2),q.y+q.w/2,q.w/2):polygon(rectangleOutline(q));
  }
  if(f==='bottom')for(const {x,y} of bottomScrewZones(p))paths+=ring(X(x),y,1.8)+ring(X(x),y,3.4,true);

@@ -15,10 +15,13 @@ export function guideLoops(q:Shape,outlineKernel?:ManifoldToplevel){
  }
  return loops;
 }
-export function guideMarkup(q:Shape,height:number,outlineKernel?:ManifoldToplevel){
- if(q.guide?.outline?.kind==='posts')return `<g class="guide-outline" data-guide-id="${esc(q.id)}" pointer-events="none">${postCenters(q).map(p=>`<polygon points="${postOutline(q,p).map(([x,y])=>x+','+(height-y)).join(' ')}"/><circle cx="${p.x}" cy="${height-p.y}" r="${p.bore/2}"/>`).join('')}</g>`;
+export function guideMarkup(q:Shape,height:number,outlineKernel?:ManifoldToplevel,selected?:boolean){
+ const attrs=q.kind==='internal'&&selected!==undefined
+  ?`class="cutout internal-feature ${selected?'selected':''}" data-id="${esc(q.id)}"`
+  :`class="guide-outline" data-guide-id="${esc(q.id)}" pointer-events="none"`;
+ if(q.guide?.outline?.kind==='posts')return `<g ${attrs}>${postCenters(q).map(p=>`<polygon points="${postOutline(q,p).map(([x,y])=>x+','+(height-y)).join(' ')}"/><circle cx="${p.x}" cy="${height-p.y}" r="${p.bore/2}"/>`).join('')}</g>`;
  const loops=guideLoops(q,outlineKernel);
- return `<g class="guide-outline" data-guide-id="${esc(q.id)}" pointer-events="none">${loops.map(loop=>`<polygon points="${loop.map(([x,y])=>`${x},${height-y}`).join(' ')}"/>`).join('')}</g>`;
+ return `<g ${attrs}>${loops.map(loop=>`<polygon points="${loop.map(([x,y])=>`${x},${height-y}`).join(' ')}"/>`).join('')}</g>`;
 }
 export function faceExclusionPath(p:Project,face:Face,outlineKernel?:ManifoldToplevel,depthFromOutside=0){
  const size=faceSize(p,face),margins=faceMargins(p,face);

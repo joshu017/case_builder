@@ -263,3 +263,8 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 #export-dialog hr{margin:12px 0}
 .editor-toolbar [data-action="mirror-bottom"][aria-pressed="true"]{background:var(--ink);color:var(--metal-hi)}
 .editor-toolbar [data-action="mirror-bottom"][hidden]{display:none}
+
+.internal-feature{fill:#69b1d5;fill-opacity:.3;stroke:#356c8b;stroke-width:.4;stroke-dasharray:1.2 .8}
+.internal-feature.selected{fill:#f8c6b9;fill-opacity:.65;stroke:#bd341a;stroke-width:.65}
+.internal-feature.conflict{stroke:#df251b;fill:#ec5442}
+.internal-feature circle{fill:#eef3f6;fill-opacity:1}

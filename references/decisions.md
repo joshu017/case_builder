@@ -450,3 +450,6 @@ Click once to select the group and again on a cutout to edit it individually. Es
 
 ## Bottom mirror view
 Mirror switches Bottom from exterior to inside view by reversing left and right. Visible X runs from the left of the actual plate and Y is unchanged. Store the view preference locally, independent of project data and undo. PDF downloads and direct print follow the view and label the inside orientation. Standard SVG/DXF, package, assembly and MCP coordinates stay unchanged.
+
+## Standalone internal features
+Use kind `internal` for an independent object on any face. Reuse guide geometry, with a required absolute distance from the outside face, and skip the opening operation. The default adds 2 mm of material. Equal distance and wall thickness leave a flat surface. Smaller distances recess it. Keep attached guides and group outlines unchanged for this trial. Retain the same outline overlap and hardware checks. Copying across faces retains the absolute distance.

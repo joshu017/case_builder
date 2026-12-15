@@ -389,3 +389,6 @@ The public repo contains the working integration. A downstream agent can enable 
 - Geometry, exclusion padding, JSON and MCP use the same optional value. Rectangular treatments retain existing behavior.
 
 - Face toolbar Export beside Fit view opens SVG, DXF and 1:1 PDF options for the active face. Keep header Export package separate for the complete manufacturing ZIP.
+
+## Internal feature
+Internal feature is a standalone face object with no through-cut. Start with a 10 × 10 mm rectangle, no fence and Distance from face equal to local thickness + 2 mm. Support circle, polygon and screw posts too. Preserve existing attached and group guides. Show internal features in Assembly, STL and dashed PDF references. Omit them from SVG/DXF cutting contours.

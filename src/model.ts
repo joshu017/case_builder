@@ -5,7 +5,12 @@ import {cutoutHitsCircle,guideHitsCircle,cutoutHitsBox,guideHitsBox,overlappingO
 export type Face = 'control' | 'back' | 'front' | 'bottom';
 export type Post = {x:number;y:number;diameter:number;bore:number;boreDepth:number;flatWall?:number};
 export type Guide = {innerWidth:number;innerHeight:number;wall:number;height:number;offsetX:number;offsetY:number;fence?:boolean;distanceFromFace?:number;outline?:{kind:'rect'|'circle'|'polygon'|'posts';points?:[number,number][];posts?:Post[]}};
-export type Shape = { id: string; kind: 'rect' | 'circle'; x: number; y: number; w: number; h: number; group?: string; componentId?:string; corner?: 'sharp' | 'chamfer' | 'fillet'; radius?: number; taper?:number; guide?:Guide; groupGuide?:{rotation:number;guide:Guide}; name: string; rotation?:number; edgeTreatment?:{style:'none'|'chamfer'|'fillet';side:'internal'|'external';diameter?:number} };
+export type Shape = { id: string; kind: 'rect' | 'circle' | 'internal'; x: number; y: number; w: number; h: number; group?: string; componentId?:string; corner?: 'sharp' | 'chamfer' | 'fillet'; radius?: number; taper?:number; guide?:Guide; groupGuide?:{rotation:number;guide:Guide}; name: string; rotation?:number; edgeTreatment?:{style:'none'|'chamfer'|'fillet';side:'internal'|'external';diameter?:number} };
+export function internalFeature(p:Project,f:Face):Shape {
+ const size=faceSize(p,f);
+ return {id:uid(),kind:'internal',name:'Internal feature',x:(size.w-10)/2,y:(size.h-10)/2,w:10,h:10,
+  guide:{innerWidth:10,innerHeight:10,offsetX:0,offsetY:0,wall:1,height:2,fence:false,distanceFromFace:faceThickness(p,f)+2,outline:{kind:'rect'}}};
+}
 export function edgeRelief(q:Shape,wall:number){return !q.edgeTreatment||q.edgeTreatment.style==='none'?0:q.kind==='circle'&&q.edgeTreatment.diameter!==undefined?(q.edgeTreatment.diameter-q.w)/2:wall;}
 export type Component = { id: string; name: string; shapes: Shape[] };
 export type Project = {
@@ -244,7 +249,7 @@ export function issues(p:Project):string[] {
     const shared=frames.includes(q);
     if(q.edgeTreatment?.diameter!==undefined&&(q.kind!=='circle'||!Number.isFinite(q.edgeTreatment.diameter)||q.edgeTreatment.diameter<=q.w||q.edgeTreatment.diameter>q.w+2*faceThickness(p,f)))out.push(`Face opening diameter for “${q.name}” must be greater than ${q.w} mm and at most ${q.w+2*faceThickness(p,f)} mm.`);
     const wall=faceThickness(p,f),bq=shapeBounds(q),edgePad=edgeRelief(q,wall),h=bq.h;
-    if(!shared&&(bossZones.some(k=>cutoutHitsBox(q,k,edgePad))||(f==='bottom'&&bottomScrewZones(p).some(k=>cutoutHitsCircle(q,k,edgePad)))))out.push(`${f==='control'?'Top':f==='front'?'Front':f==='bottom'?'Bottom':'Back'}: “${q.name}” crosses a screw support exclusion zone.`);
+    if(!shared&&q.kind!=='internal'&&(bossZones.some(k=>cutoutHitsBox(q,k,edgePad))||(f==='bottom'&&bottomScrewZones(p).some(k=>cutoutHitsCircle(q,k,edgePad)))))out.push(`${f==='control'?'Top':f==='front'?'Front':f==='bottom'?'Bottom':'Back'}: “${q.name}” crosses a screw support exclusion zone.`);
     if(edgePad&&(bq.x-edgePad<0||bq.x+bq.w+edgePad>size.w||bq.y-edgePad<margins.bottom||bq.y+h+edgePad>size.h-margins.top))out.push(`Edge treatment for “${q.name}” crosses a face edge or hardware margin.`);
     if(q.taper!==undefined&&(!Number.isFinite(q.taper)||q.taper<0||q.taper>30||q.kind!=='rect'||q.w-2*(q.radius??0)-2*Math.max(0,q.h-2*(q.radius??0))*Math.tan(q.taper*Math.PI/180)<=0))out.push(`Cutout “${q.name}”: taper leaves no narrow edge. Increase width or reduce taper.`);
     if(q.kind==='rect'&&q.corner&&q.corner!=='sharp'&&(!Number.isFinite(q.radius)||q.radius!<0||q.radius!>Math.min(q.w,q.h)/2))out.push(`Rectangle “${q.name}”: corner size must be between 0 and half the smaller dimension.`);
@@ -256,13 +261,13 @@ export function issues(p:Project):string[] {
       if(bossZones.some(k=>guideHitsBox(q,k))||(f==='bottom'&&bottomGuideHitsScrew(p,q)))out.push(`Guide for “${q.name}” crosses a screw support exclusion zone.`);
       if(b.x< -1e-6||b.x+b.w>size.w+1e-6)out.push(`Guide for “${q.name}” extends beyond a side edge.`);
       if(b.y<margins.bottom-1e-6||b.y+b.h>size.h-margins.top+1e-6)out.push(`Guide for “${q.name}” crosses the top/bottom hardware margin.`);
-      if(g.outline?.kind!=='posts'&&(shared?p.layouts[f].some(member=>member.group===q.group&&!outlineContainsCutout(member,q)):!outlineContainsCutout(q)))out.push(`Guide for “${q.name}”: the cutout must fit inside its guide opening / outline. Increase dimensions or reduce the offset.`);
+      if(q.kind!=='internal'&&g.outline?.kind!=='posts'&&(shared?p.layouts[f].some(member=>member.kind!=='internal'&&member.group===q.group&&!outlineContainsCutout(member,q)):!outlineContainsCutout(q)))out.push(`Guide for “${q.name}”: the cutout must fit inside its guide opening / outline. Increase dimensions or reduce the offset.`);
       const reach=guideReach(q,wall);
       if(f==='control'){if(d.c*b.y+d.s*reach<e.wall||d.c*(b.y+b.h)+d.s*reach>d.depth-e.wall)out.push(`Guide for “${q.name}” reaches a front or back wall. Reduce guide height or move it.`);const y=d.c*b.y+d.s*reach,z=e.height-d.rise+d.s*b.y-d.c*reach;if(z<d.rise-y*d.t+(e.plate+.25)/d.c)out.push(`Guide for “${q.name}” reaches the bottom plate. Reduce guide height.`);}
       else if(f==='bottom'){const i=bottomInsets(p),t=i.front+.25+b.y,y=d.c*t+d.s*reach,z=d.rise-d.s*t+d.c*reach;if(y<e.wall||d.c*(i.front+.25+b.y+b.h)+d.s*reach>d.depth-e.wall)out.push(`Guide for “${q.name}” reaches a front or back wall.`);if(z>e.height-d.rise+y*d.t-e.wall/d.c)out.push(`Guide for “${q.name}” reaches the top. Reduce guide height.`);}
       else {if(reach>d.depth-e.wall)out.push(`Guide for “${q.name}” reaches the opposite wall. Reduce guide height.`);const y=f==='front'?reach:d.depth-reach,base=f==='front'?d.rise:0;if(base+b.y<d.rise-y*d.t+(e.plate+.25)/d.c||base+b.y+b.h>e.height-d.rise+y*d.t-e.wall/d.c)out.push(`Guide for “${q.name}” reaches the top or bottom. Reduce guide height or move it.`);}
     }
-    if(shared)continue;
+    if(shared||q.kind==='internal')continue;
     // Rails protect the top/bottom strips; the open extrusion ends have no side hardware margin.
     if(bq.x< -1e-6||bq.x+bq.w>size.w+1e-6)out.push(`${f==='control'?'Top':f==='front'?'Front':f==='bottom'?'Bottom':'Back'}: “${q.name}” extends beyond a side edge.`);
     if(bq.y<margins.bottom-1e-6||bq.y+h>size.h-margins.top+1e-6)out.push(`${f==='control'?'Top':f==='front'?'Front':f==='bottom'?'Bottom':'Back'}: “${q.name}” crosses the top/bottom hardware margin.`);
@@ -293,7 +298,14 @@ export function parseProject(text:string):Project {
  const shapes=(arr:unknown):Shape[]=>{
  if(!Array.isArray(arr))throw Error('A layout must be an array of cutouts.');
  const ids=new Set<string>();
- const parsed:Shape[]=arr.map(q=>{if(!q||!['rect','circle'].includes(q.kind)||typeof q.id!=='string'||ids.has(q.id)||typeof q.name!=='string'||q.name.length>100||(q.group!==undefined&&typeof q.group!=='string'))throw Error('Invalid cutout.');if(q.componentId!==undefined&&(typeof q.componentId!=='string'||q.componentId.length>100))throw Error('Invalid component reference.');if(q.edgeTreatment&&(!['none','chamfer','fillet'].includes(q.edgeTreatment.style)||!['internal','external'].includes(q.edgeTreatment.side)))throw Error('Invalid cutout edge treatment.');if(q.corner!==undefined&&!['sharp','chamfer','fillet'].includes(q.corner))throw Error('Invalid cutout corner.');if(q.radius!==undefined)num(q,'radius',0,250);if(q.taper!==undefined){num(q,'taper',0,30);if(q.kind!=='rect')throw Error('Only rectangular cutouts support taper.');}ids.add(q.id);return {id:q.id,kind:q.kind,x:num(q,'x',-1000,1000),y:num(q,'y',-1000,1000),w:num(q,'w',0.5,500),h:num(q,'h',0.5,500),name:q.name,...(q.edgeTreatment?{edgeTreatment:{style:q.edgeTreatment.style,side:q.edgeTreatment.side,...(q.edgeTreatment.diameter!==undefined?{diameter:num(q.edgeTreatment,'diameter',.5,512)}:{})}}:{}),...(q.rotation!==undefined?{rotation:num(q,'rotation',-1e9,1e9)}:{}),...(q.corner!==undefined?{corner:q.corner}:{}),...(q.radius!==undefined?{radius:q.radius}:{}),...(q.taper!==undefined?{taper:q.taper}:{}),...(q.guide?{guide:readGuide(q)}:{}),...(q.groupGuide?{groupGuide:{rotation:num(q.groupGuide,'rotation',-1e9,1e9),guide:readGuide({guide:q.groupGuide.guide})}}:{}),...(q.componentId?{componentId:q.componentId}:{}),...(q.group?{group:q.group}:{})};});
+ const parsed:Shape[]=arr.map(q=>{if(!q||!['rect','circle','internal'].includes(q.kind)||typeof q.id!=='string'||ids.has(q.id)||typeof q.name!=='string'||q.name.length>100||(q.group!==undefined&&typeof q.group!=='string'))throw Error('Invalid cutout.');if(q.componentId!==undefined&&(typeof q.componentId!=='string'||q.componentId.length>100))throw Error('Invalid component reference.');if(q.edgeTreatment&&(!['none','chamfer','fillet'].includes(q.edgeTreatment.style)||!['internal','external'].includes(q.edgeTreatment.side)))throw Error('Invalid cutout edge treatment.');if(q.corner!==undefined&&!['sharp','chamfer','fillet'].includes(q.corner))throw Error('Invalid cutout corner.');if(q.radius!==undefined)num(q,'radius',0,250);if(q.taper!==undefined){num(q,'taper',0,30);if(q.kind!=='rect')throw Error('Only rectangular cutouts support taper.');}ids.add(q.id);return {id:q.id,kind:q.kind,x:num(q,'x',-1000,1000),y:num(q,'y',-1000,1000),w:num(q,'w',0.5,500),h:num(q,'h',0.5,500),name:q.name,...(q.edgeTreatment?{edgeTreatment:{style:q.edgeTreatment.style,side:q.edgeTreatment.side,...(q.edgeTreatment.diameter!==undefined?{diameter:num(q.edgeTreatment,'diameter',.5,512)}:{})}}:{}),...(q.rotation!==undefined?{rotation:num(q,'rotation',-1e9,1e9)}:{}),...(q.corner!==undefined?{corner:q.corner}:{}),...(q.radius!==undefined?{radius:q.radius}:{}),...(q.taper!==undefined?{taper:q.taper}:{}),...(q.guide?{guide:readGuide(q)}:{}),...(q.groupGuide?{groupGuide:{rotation:num(q.groupGuide,'rotation',-1e9,1e9),guide:readGuide({guide:q.groupGuide.guide})}}:{}),...(q.componentId?{componentId:q.componentId}:{}),...(q.group?{group:q.group}:{})};});
+ for(const q of parsed)if(q.kind==='internal'){
+  const g=q.guide;
+  if(!g||g.distanceFromFace===undefined||g.offsetX||g.offsetY||q.edgeTreatment||q.corner||q.radius!==undefined)
+   throw Error('An internal feature requires distance from face, zero guide offsets and no opening treatment.');
+  if(g.outline?.kind==='circle'?(q.w!==g.innerWidth||q.h!==q.w):(!g.outline||g.outline.kind==='rect')&&(q.w!==g.innerWidth||q.h!==g.innerHeight))
+   throw Error('Internal feature dimensions must match its outline.');
+ }
  for(const unit of selectionUnits(parsed))if(unit.some(q=>q.groupGuide)&&(unit.length<2||unit.filter(q=>q.groupGuide).length!==1))throw Error('A shared outline needs one group of at least two cutouts.');
  return parsed;};
  if(m.vBitDiameter!==undefined)base.machining.vBitDiameter=num(m,'vBitDiameter',1,50);
