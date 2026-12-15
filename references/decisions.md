@@ -453,3 +453,6 @@ Mirror switches Bottom from exterior to inside view by reversing left and right.
 
 ## Standalone internal features
 Use kind `internal` for an independent object on any face. Reuse guide geometry, with a required absolute distance from the outside face, and skip the opening operation. The default adds 2 mm of material. Equal distance and wall thickness leave a flat surface. Smaller distances recess it. Keep attached guides and group outlines unchanged for this trial. Retain the same outline overlap and hardware checks. Copying across faces retains the absolute distance.
+
+## Registration — 2026-12-15
+Use visible bounds of nominal openings or standalone internal features, including rotation and view reflection. Attached guides do not change the bounds. Store optional registration on each shape and one independent choice per group. Ungrouped multi-selection retains center-preserving batch sizing. Rotation around registration is deferred.

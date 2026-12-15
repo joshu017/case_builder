@@ -17,7 +17,7 @@ A new enclosure starts at 180 × 110 mm with a 50 mm rear height, 3 mm walls and
 
 ### Edit multiple cutouts
 
-- Shift-click or drag a selection box. Edit shared dimensions to resize several openings at once. Group X and Y locate the lower-left corner of the combined cutout bounds.
+- Shift-click or drag a selection box. Edit shared dimensions to resize several openings at once. Choose a corner or center beside X and Y to set registration. Numeric sizing holds that point fixed. Each object and group remembers its own choice, defaulting to bottom left. Attached guides are excluded. Rotation stays centered.
 - **Alignment** aligns edges or centers to the first selection and distributes cutouts horizontally or vertically. Rotation uses the cutout center or the center of the group's cutout bounds. Offset fences and posts do not shift that center.
 - **Pattern** previews rectangular or circular copies. Drag the original selection or the circular center cross, then choose **Apply** or **Cancel**. Applied copies are independent.
 - Click a group, then click a member to edit just that cutout. For example, change one screw chamfer while keeping the shared fence. Press Escape or choose **Select group** to return to the group.

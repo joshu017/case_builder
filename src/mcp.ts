@@ -1,8 +1,9 @@
+import {referencePoints} from './model';
 import {groupFrames} from './layout';
 import {assertProjectSize} from './limits';
 import type {ManifoldToplevel} from 'manifold-3d';
 import {faceExclusionPath,guideMarkup} from './face-preview';
-import {finishEnclosureChange,arrangeOnFace,rotateOnFace,setSelectionPosition,setSelectionRotation,setSelectionDimension,pasteSelection,patternOnFace,selectedShapes,groupSelection,PROJECT_BYTES} from './editing';
+import {resizeAtRegistration,setRegistration,finishEnclosureChange,arrangeOnFace,rotateOnFace,setSelectionPosition,setSelectionRotation,setSelectionDimension,pasteSelection,patternOnFace,selectedShapes,groupSelection,PROJECT_BYTES} from './editing';
 import {designConflicts} from './design-feedback';
 import {rectangleOutline} from './layout';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -15,7 +16,7 @@ import { profile, type Assembly } from './geometry';
 const mm = (min:number,max:number) => z.number().finite().min(min).max(max);
 const name = z.string().max(100);
 const guideSchema=z.object({innerWidth:mm(.5,500),innerHeight:mm(.5,500),wall:mm(.4,10),height:mm(.2,100),offsetX:mm(-500,500),offsetY:mm(-500,500),fence:z.boolean().optional(),distanceFromFace:mm(.2,100).optional(),outline:z.object({kind:z.enum(['rect','circle','polygon','posts']),posts:z.array(z.object({x:mm(-500,500),y:mm(-500,500),diameter:mm(2,50),bore:mm(.5,49),boreDepth:mm(.2,100),flatWall:mm(-.5,25).optional()}).strict()).min(1).max(32).optional(),points:z.array(z.tuple([mm(-500,500),mm(-500,500)])).min(3).max(128).optional()}).strict().optional()}).strict();
-const shape = z.object({id:z.string().max(100),name,kind:z.enum(['rect','circle','internal']),x:mm(-1000,1000),y:mm(-1000,1000),w:mm(.5,500),h:mm(.5,500),edgeTreatment:z.object({style:z.enum(['none','chamfer','fillet']),side:z.enum(['internal','external']),diameter:mm(.5,512).optional()}).strict().optional(),rotation:mm(-1e9,1e9).optional(),group:z.string().max(100).optional(),componentId:z.string().max(100).optional(),corner:z.enum(['sharp','chamfer','fillet']).optional(),radius:mm(0,250).optional(),taper:mm(0,30).optional(),groupGuide:z.object({rotation:mm(-1e9,1e9),guide:guideSchema}).strict().optional(),guide:guideSchema.optional()}).strict();
+const shape = z.object({referencePoint:z.enum(referencePoints).optional(),groupReferencePoint:z.enum(referencePoints).optional(),id:z.string().max(100),name,kind:z.enum(['rect','circle','internal']),x:mm(-1000,1000),y:mm(-1000,1000),w:mm(.5,500),h:mm(.5,500),edgeTreatment:z.object({style:z.enum(['none','chamfer','fillet']),side:z.enum(['internal','external']),diameter:mm(.5,512).optional()}).strict().optional(),rotation:mm(-1e9,1e9).optional(),group:z.string().max(100).optional(),componentId:z.string().max(100).optional(),corner:z.enum(['sharp','chamfer','fillet']).optional(),radius:mm(0,250).optional(),taper:mm(0,30).optional(),groupGuide:z.object({rotation:mm(-1e9,1e9),guide:guideSchema}).strict().optional(),guide:guideSchema.optional()}).strict();
 const enclosure = z.object({
  width:mm(10,1000),depth:mm(10,1000),height:mm(10,1000).describe('Exterior rear height; front height is calculated.'),
  angle:mm(0,30).describe('TOTAL included angle in degrees: 10 means +5 top and -5 bottom.'),
@@ -84,18 +85,19 @@ export function createDesignServer(build:AssemblyBuilder,previewKernel?:()=>Prom
   const group=uid();p.layouts[args.face as Face].push(...c.shapes.map((s:Shape)=>({...s,id:uid(),group,componentId:c.id,x:s.x+args.x,y:s.y+args.y})));
   return result(projectResult(readProject(p)));
  });
- register('edit_selection','Apply the same operations as the UI. IDs are ordered: first selected anchors alignment. Groups expand automatically and rotate rigidly. Use position with x and/or y in editor coordinates (X rightward even on Back). Groups use lower-left cutout bounds excluding guides. Use group-guide with guide relative to the group center, or null to remove it. Ungroup removes shared features. Rotate degrees are visual counterclockwise; rotate-to matches the rotation attribute. Pattern X pitch/sweep follows the face view; centerX/Y use stored face coordinates. Paste copies to targetFace, centered across faces or offset 5 mm on the same face. Returns selectedIds; input is not mutated.',{
+ register('edit_selection','Apply the same operations as the UI. IDs are ordered: first selected anchors alignment. Groups expand automatically and rotate rigidly. Use position with x and/or y in editor coordinates (X rightward even on Back). Use registration with referencePoint to choose the fixed point for position and resize on one object or group. Default bottom-left of visible bounds excluding attached guides. Use group-guide with guide relative to the group center, or null to remove it. Ungroup removes shared features. Rotate degrees are visual counterclockwise; rotate-to matches the rotation attribute. Pattern X pitch/sweep follows the face view; centerX/Y use stored face coordinates. Paste copies to targetFace, centered across faces or offset 5 mm on the same face. Returns selectedIds; input is not mutated.',{
   project:projectSchema,face:z.enum(['control','back','front','bottom']),ids:z.array(z.string()).min(1),
-  operation:z.enum(['align-left','align-right','align-top','align-bottom','align-horizontal','align-vertical','distribute-horizontal','distribute-vertical','center-horizontal','center-vertical','rotate','rotate-to','position','resize','group','group-guide','ungroup','pattern','paste']),
-  x:mm(-1000,1000).optional(),y:mm(-1000,1000).optional(),
+  operation:z.enum(['align-left','align-right','align-top','align-bottom','align-horizontal','align-vertical','distribute-horizontal','distribute-vertical','center-horizontal','center-vertical','rotate','rotate-to','registration','position','resize','group','group-guide','ungroup','pattern','paste']),
+  referencePoint:z.enum(referencePoints).optional(),x:mm(-1000,1000).optional(),y:mm(-1000,1000).optional(),
   guide:guideSchema.nullable().optional(),degrees:mm(-1e9,1e9).optional(),dimension:z.enum(['w','h']).optional(),value:mm(.5,500).optional(),targetFace:z.enum(['control','back','front','bottom']).optional(),
   pattern:z.union([z.object({kind:z.literal('rectangular'),columns:z.number().int().positive(),rows:z.number().int().positive(),dx:z.number().finite(),dy:z.number().finite()}).strict(),z.object({kind:z.literal('circular'),count:z.number().int().min(2),centerX:z.number().finite(),centerY:z.number().finite(),angle:mm(-360,360)}).strict()]).optional()
  },args=>{
   const p=readProject(args.project),face=args.face as Face,items=selectedShapes(p,face,args.ids);let selected=items,target=face;
   switch(args.operation){
    case 'rotate':case 'rotate-to':if(args.degrees===undefined)throw Error('Supply degrees.');if(args.operation==='rotate')rotateOnFace(items,args.degrees,face);else setSelectionRotation(items,args.degrees);break;
-   case 'position':setSelectionPosition(items,face,p.enclosure.width,args);break;
-   case 'resize':if(!args.dimension||args.value===undefined)throw Error('Supply dimension and value.');setSelectionDimension(items,args.dimension,args.value);break;
+   case 'registration':if(!args.referencePoint)throw Error('Supply a registration point.');setRegistration(items,args.referencePoint);break;
+   case 'position':setSelectionPosition(items,face,faceSize(p,face).w,args);break;
+   case 'resize':if(!args.dimension||args.value===undefined)throw Error('Supply dimension and value.');resizeAtRegistration(items,face,faceSize(p,face).w,false,()=>setSelectionDimension(items,args.dimension!,args.value!));break;
    case 'group-guide':{
     if(items.length<2||!items[0].group||items.some(q=>q.group!==items[0].group)||args.guide===undefined)throw Error('Select one group and supply guide or null.');
     const owner=items.find(q=>q.groupGuide)??items[0];

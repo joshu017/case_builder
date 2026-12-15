@@ -268,3 +268,15 @@ hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .internal-feature.selected{fill:#f8c6b9;fill-opacity:.65;stroke:#bd341a;stroke-width:.65}
 .internal-feature.conflict{stroke:#df251b;fill:#ec5442}
 .internal-feature circle{fill:#eef3f6;fill-opacity:1}
+
+.position-row{display:flex;align-items:center;gap:10px;margin:5px 0}
+.position-row .field-grid{flex:1;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.registration{position:relative;flex:0 0 46px;height:46px}
+.registration::before{content:"";position:absolute;inset:8px;border:1px solid #8296a4;background:#d8e1e7}
+.registration button{position:absolute;display:grid;place-items:center;width:17px;height:17px;padding:0;border:0;background:transparent}
+.registration button::before{content:"";width:7px;height:7px;background:#eef3f6;border:1.5px solid #435766;border-radius:50%}
+.registration button:hover::before{background:#f8c6b9}
+.registration button[aria-pressed=true]::before{background:#f04424;border-color:#ae321c;box-shadow:0 0 0 1.5px white;width:10px;height:10px}
+.registration button:nth-child(2),.registration button:last-child{right:0}
+.registration button:nth-child(n+4){bottom:0}
+.registration button:nth-child(3){inset:0;margin:auto}

@@ -392,3 +392,6 @@ The public repo contains the working integration. A downstream agent can enable 
 
 ## Internal feature
 Internal feature is a standalone face object with no through-cut. Start with a 10 × 10 mm rectangle, no fence and Distance from face equal to local thickness + 2 mm. Support circle, polygon and screw posts too. Preserve existing attached and group guides. Show internal features in Assembly, STL and dashed PDF references. Omit them from SVG/DXF cutting contours.
+
+## Registration
+- Registration belongs to each object and independently to a group. Four visible bounds corners and center control inspector X/Y and numeric size edits. Default bottom-left. Changing registration alone never moves the design. Preserve member choices across grouping and ungrouping. Rotation stays centered and drag handles keep the opposite corner fixed.

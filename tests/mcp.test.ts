@@ -190,3 +190,13 @@ test('MCP accepts standalone internal features and exports no through-cut',async
  const path=Object.keys(files).find(k=>k.endsWith('/2d/control-surface.svg'))!;
  assert.doesNotMatch(strFromU8(files[path]),/<polygon|<circle/);
 });
+
+test('MCP resize respects the registration selected on a Back group',async()=>{
+ const p=newProject();p.layouts.back=[30,60].map(x=>({id:String(x),name:'Opening',kind:'rect',x,y:20,w:10,h:5,group:'g'}));
+ const args={face:'back',ids:['30']};
+ const registered=await call('edit_selection',{...args,project:p,operation:'registration',referencePoint:'top-right'});
+ assert.ok(!registered.isError);
+ const result=await call('edit_selection',{...args,project:registered.structuredContent.project,operation:'resize',dimension:'w',value:14});
+ assert.ok(!result.isError);
+ assert.deepEqual(result.structuredContent.project.layouts.back.map((q:Shape)=>q.x),[30,60]);
+});

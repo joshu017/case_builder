@@ -16,6 +16,10 @@ try {
  project.layouts.back=[{id:'usb',name:'USB',kind:'rect',x:40,y:20,w:10,h:7}];
  project.layouts.front=[{id:'front',name:'Front port',kind:'rect',x:70,y:12,w:8,h:4}];
  project.layouts.bottom=[{id:'bottom',name:'Bottom port',kind:'circle',x:70,y:30,w:8,h:8}];
+ const registered:any=await client.callTool({name:'edit_selection',arguments:{project,face:'bottom',ids:['bottom'],operation:'registration',referencePoint:'center'}});
+ assert.ok(!registered.isError,JSON.stringify(registered));
+ project=registered.structuredContent.project;
+ assert.equal(project.layouts.bottom[0].referencePoint,'center');
  const edited:any=await client.callTool({name:'edit_selection',arguments:{project,face:'bottom',ids:['bottom'],operation:'pattern',pattern:{kind:'rectangular',columns:2,rows:1,dx:20,dy:10}}});assert.ok(!edited.isError,JSON.stringify(edited));project=edited.structuredContent.project;assert.equal(project.layouts.bottom.length,2);
  const preview:any=await client.callTool({name:'preview_project',arguments:{project}});assert.ok(!preview.isError,JSON.stringify(preview));assert.match(preview.content[0].resource.text,/data-exclusions="bottom"/);
  const start=performance.now();
